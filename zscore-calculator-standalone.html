@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Z-score 계산기</title>
+  <style>
+:root {
+  color-scheme: light;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #d9d9de;
+  --panel-line: #e5e5e8;
+  --track: #eeeeF1;
+  --blue: #4f7cff;
+  --blue-dark: #3e6df3;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR",
+    "Segoe UI", sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.page {
+  width: min(1040px, calc(100% - 32px));
+  margin: 36px auto 64px;
+}
+
+.intro {
+  margin-bottom: 28px;
+}
+
+.intro h1 {
+  margin: 0 0 18px;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.intro p {
+  margin: 0;
+  font-size: clamp(16px, 2vw, 21px);
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+}
+
+.calculator-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+.toolbar {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 0;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #222;
+  cursor: pointer;
+  font-size: 27px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: #f2f2f5;
+}
+
+.icon-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.icon-button:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 3px solid rgba(79, 124, 255, 0.28);
+  outline-offset: 2px;
+}
+
+.icon-button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.close-button {
+  font-size: 25px;
+}
+
+.calculator-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 380px;
+}
+
+.control-panel,
+.chart-panel {
+  min-width: 0;
+}
+
+.control-panel {
+  padding: 10px 38px 30px;
+  border-right: 1px solid var(--panel-line);
+}
+
+.chart-panel {
+  padding: 28px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.formula {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  font-style: italic;
+}
+
+.formula-z {
+  transform: translateY(-1px);
+}
+
+.fraction {
+  min-width: 78px;
+  display: inline-grid;
+  grid-template-rows: auto auto;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.numerator {
+  padding: 0 6px 5px;
+  border-bottom: 1.7px solid currentColor;
+}
+
+.denominator {
+  padding-top: 5px;
+}
+
+.calculation {
+  min-height: 75px;
+  text-align: center;
+  color: #7b7b83;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.substitution {
+  font-style: italic;
+}
+
+.probability {
+  margin-top: 2px;
+  font-size: 19px;
+}
+
+.slider-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 20px;
+}
+
+.slider-row {
+  display: grid;
+  grid-template-columns: 28px 58px minmax(130px, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.symbol {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-style: italic;
+}
+
+.value-output {
+  color: #28282d;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+input[type="range"] {
+  --progress: 50%;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 24px;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      90deg,
+      #dfe6ff 0%,
+      #dfe6ff var(--progress),
+      var(--track) var(--progress),
+      var(--track) 100%
+    );
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -1px;
+  appearance: none;
+  border: 1px solid #e4e4e7;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.16);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 24px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 24px;
+  border-radius: 999px;
+  background: #dfe6ff;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #e4e4e7;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.16);
+}
+
+.copy-notice {
+  min-height: 22px;
+  margin: 18px 0 0;
+  color: var(--blue-dark);
+  font-size: 13px;
+  text-align: center;
+}
+
+#normalChart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axis {
+  stroke: #9fa1a8;
+  stroke-width: 1.5;
+}
+
+.curve {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 3.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: url(#areaGradient);
+}
+
+.x-marker {
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+
+.mean-marker {
+  stroke: #74767d;
+  stroke-width: 1.6;
+  stroke-dasharray: 6 5;
+}
+
+.chart-label {
+  fill: var(--blue-dark);
+  font-size: 14px;
+  text-anchor: middle;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+
+.chart-label.muted {
+  fill: #6f7178;
+}
+
+.chart-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: #6e6e73;
+  font-size: 12px;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend i {
+  display: inline-block;
+  width: 18px;
+  height: 8px;
+}
+
+.legend-area {
+  border-radius: 3px;
+  background: rgba(79, 124, 255, 0.25);
+}
+
+.legend-x {
+  border-top: 2px solid var(--blue);
+}
+
+.legend-mean {
+  border-top: 2px dashed #74767d;
+}
+
+@media (max-width: 760px) {
+  .page {
+    width: min(100% - 20px, 620px);
+    margin-top: 22px;
+  }
+
+  .calculator-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .control-panel {
+    padding: 6px 24px 30px;
+    border-right: 0;
+    border-bottom: 1px solid var(--panel-line);
+  }
+
+  .chart-panel {
+    padding: 18px 18px 12px;
+  }
+}
+
+@media (max-width: 430px) {
+  .control-panel {
+    padding-inline: 16px;
+  }
+
+  .slider-row {
+    grid-template-columns: 24px 48px minmax(100px, 1fr);
+    gap: 7px;
+  }
+
+  .formula {
+    font-size: 27px;
+  }
+
+  .intro p {
+    font-size: 16px;
+  }
+}
+
+</style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">1. Z-score 방법</h1>
+      <p>Z-score는 각 데이터가 평균에서 표준편차의 몇 배만큼 떨어져 있는지를 나타냅니다.</p>
+    </section>
+
+    <section class="calculator-card" aria-label="Z-score 계산 화면">
+      <header class="toolbar">
+        <button type="button" class="icon-button close-button" aria-label="닫기" disabled>×</button>
+
+        <div class="toolbar-actions">
+          <button type="button" id="resetButton" class="icon-button" aria-label="초기값으로 되돌리기" title="초기화">
+            ↶
+          </button>
+          <button type="button" id="copyButton" class="icon-button" aria-label="계산 결과 복사" title="결과 복사">
+            ⧉
+          </button>
+        </div>
+      </header>
+
+      <div class="calculator-grid">
+        <section class="control-panel" aria-label="Z-score 값 설정">
+          <div class="formula" aria-label="z는 x 빼기 평균을 표준편차로 나눈 값">
+            <span class="formula-z">z =</span>
+            <span class="fraction">
+              <span class="numerator">x − μ</span>
+              <span class="denominator">σ</span>
+            </span>
+          </div>
+
+          <div class="calculation" aria-live="polite">
+            <div id="substitutionText" class="substitution"></div>
+            <div id="probabilityText" class="probability"></div>
+          </div>
+
+          <div class="slider-list">
+            <div class="slider-row">
+              <label for="xSlider" class="symbol">x</label>
+              <output id="xOutput" for="xSlider" class="value-output">-0.1</output>
+              <input
+                id="xSlider"
+                type="range"
+                min="-4"
+                max="6"
+                step="0.1"
+                value="-0.1"
+                aria-label="데이터 값 x"
+              />
+            </div>
+
+            <div class="slider-row">
+              <label for="meanSlider" class="symbol">μ</label>
+              <output id="meanOutput" for="meanSlider" class="value-output">1.0</output>
+              <input
+                id="meanSlider"
+                type="range"
+                min="-4"
+                max="6"
+                step="0.1"
+                value="1.0"
+                aria-label="평균 뮤"
+              />
+            </div>
+
+            <div class="slider-row">
+              <label for="sigmaSlider" class="symbol">σ</label>
+              <output id="sigmaOutput" for="sigmaSlider" class="value-output">1.1</output>
+              <input
+                id="sigmaSlider"
+                type="range"
+                min="0.2"
+                max="3"
+                step="0.1"
+                value="1.1"
+                aria-label="표준편차 시그마"
+              />
+            </div>
+          </div>
+
+          <p id="copyNotice" class="copy-notice" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="chart-panel" aria-label="정규분포 그래프">
+          <svg
+            id="normalChart"
+            viewBox="0 0 520 300"
+            role="img"
+            aria-labelledby="chartTitle chartDescription"
+          >
+            <title id="chartTitle">정규분포와 누적확률</title>
+            <desc id="chartDescription">
+              평균을 중심으로 한 정규분포 곡선과 데이터 값 x까지의 누적 영역을 표시합니다.
+            </desc>
+
+            <defs>
+              <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4f7cff" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#4f7cff" stop-opacity="0.12" />
+              </linearGradient>
+              <clipPath id="leftAreaClip">
+                <rect id="clipRect" x="42" y="20" width="0" height="235"></rect>
+              </clipPath>
+            </defs>
+
+            <line class="axis" x1="42" y1="255" x2="485" y2="255"></line>
+            <path id="areaPath" class="area" clip-path="url(#leftAreaClip)"></path>
+            <path id="curvePath" class="curve"></path>
+            <line id="xMarker" class="x-marker" x1="0" y1="0" x2="0" y2="255"></line>
+            <line id="meanMarker" class="mean-marker" x1="0" y1="0" x2="0" y2="255"></line>
+            <text id="xLabel" class="chart-label" y="281">x</text>
+            <text id="meanLabel" class="chart-label muted" y="281">μ</text>
+          </svg>
+
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="legend-area"></i>P(X ≤ x)</span>
+            <span><i class="legend-x"></i>x</span>
+            <span><i class="legend-mean"></i>μ</span>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+(() => {
+  "use strict";
+
+  const initialValues = {
+    x: -0.1,
+    mean: 1.0,
+    sigma: 1.1,
+  };
+
+  const elements = {
+    xSlider: document.getElementById("xSlider"),
+    meanSlider: document.getElementById("meanSlider"),
+    sigmaSlider: document.getElementById("sigmaSlider"),
+    xOutput: document.getElementById("xOutput"),
+    meanOutput: document.getElementById("meanOutput"),
+    sigmaOutput: document.getElementById("sigmaOutput"),
+    substitutionText: document.getElementById("substitutionText"),
+    probabilityText: document.getElementById("probabilityText"),
+    resetButton: document.getElementById("resetButton"),
+    copyButton: document.getElementById("copyButton"),
+    copyNotice: document.getElementById("copyNotice"),
+    curvePath: document.getElementById("curvePath"),
+    areaPath: document.getElementById("areaPath"),
+    clipRect: document.getElementById("clipRect"),
+    xMarker: document.getElementById("xMarker"),
+    meanMarker: document.getElementById("meanMarker"),
+    xLabel: document.getElementById("xLabel"),
+    meanLabel: document.getElementById("meanLabel"),
+  };
+
+  const chart = {
+    left: 42,
+    right: 485,
+    top: 26,
+    bottom: 255,
+    samples: 220,
+  };
+
+  function normalPdf(value, mean, sigma) {
+    const exponent = -0.5 * Math.pow((value - mean) / sigma, 2);
+    return Math.exp(exponent) / (sigma * Math.sqrt(2 * Math.PI));
+  }
+
+  // Abramowitz and Stegun 근사식을 사용한 표준정규분포 누적확률
+  function standardNormalCdf(z) {
+    const sign = z < 0 ? -1 : 1;
+    const absoluteZ = Math.abs(z) / Math.sqrt(2);
+
+    const t = 1 / (1 + 0.3275911 * absoluteZ);
+    const a1 = 0.254829592;
+    const a2 = -0.284496736;
+    const a3 = 1.421413741;
+    const a4 = -1.453152027;
+    const a5 = 1.061405429;
+
+    const erf =
+      1 -
+      (((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t) *
+        Math.exp(-absoluteZ * absoluteZ);
+
+    return 0.5 * (1 + sign * erf);
+  }
+
+  function formatNumber(value, digits = 1) {
+    const normalized = Math.abs(value) < 1e-10 ? 0 : value;
+    return normalized.toFixed(digits);
+  }
+
+  function formatZ(value) {
+    if (Math.abs(value - Math.round(value)) < 0.000001) {
+      return String(Math.round(value));
+    }
+    return value.toFixed(2);
+  }
+
+  function getValues() {
+    return {
+      x: Number(elements.xSlider.value),
+      mean: Number(elements.meanSlider.value),
+      sigma: Number(elements.sigmaSlider.value),
+    };
+  }
+
+  function setRangeProgress(slider) {
+    const min = Number(slider.min);
+    const max = Number(slider.max);
+    const value = Number(slider.value);
+    const percentage = ((value - min) / (max - min)) * 100;
+    slider.style.setProperty("--progress", `${percentage}%`);
+  }
+
+  function scaleX(value, domainMin, domainMax) {
+    return (
+      chart.left +
+      ((value - domainMin) / (domainMax - domainMin)) *
+        (chart.right - chart.left)
+    );
+  }
+
+  function scaleY(pdf, maxPdf) {
+    const usableHeight = chart.bottom - chart.top;
+    return chart.bottom - (pdf / maxPdf) * usableHeight * 0.82;
+  }
+
+  function renderChart(x, mean, sigma) {
+    const domainMin = mean - 4 * sigma;
+    const domainMax = mean + 4 * sigma;
+    const maxPdf = normalPdf(mean, mean, sigma);
+
+    const points = [];
+    for (let index = 0; index <= chart.samples; index += 1) {
+      const value =
+        domainMin + (index / chart.samples) * (domainMax - domainMin);
+      const px = scaleX(value, domainMin, domainMax);
+      const py = scaleY(normalPdf(value, mean, sigma), maxPdf);
+      points.push([px, py]);
+    }
+
+    const curveD = points
+      .map(([px, py], index) => `${index === 0 ? "M" : "L"} ${px.toFixed(2)} ${py.toFixed(2)}`)
+      .join(" ");
+
+    const areaD = [
+      `M ${points[0][0].toFixed(2)} ${chart.bottom}`,
+      ...points.map(([px, py]) => `L ${px.toFixed(2)} ${py.toFixed(2)}`),
+      `L ${points[points.length - 1][0].toFixed(2)} ${chart.bottom}`,
+      "Z",
+    ].join(" ");
+
+    elements.curvePath.setAttribute("d", curveD);
+    elements.areaPath.setAttribute("d", areaD);
+
+    const rawXPosition = scaleX(x, domainMin, domainMax);
+    const xPosition = Math.max(chart.left, Math.min(chart.right, rawXPosition));
+    const meanPosition = scaleX(mean, domainMin, domainMax);
+
+    const xTop = scaleY(normalPdf(x, mean, sigma), maxPdf);
+    const meanTop = scaleY(maxPdf, maxPdf);
+
+    elements.clipRect.setAttribute("x", chart.left);
+    elements.clipRect.setAttribute("width", Math.max(0, xPosition - chart.left));
+    elements.clipRect.setAttribute("height", chart.bottom - chart.top + 5);
+
+    elements.xMarker.setAttribute("x1", xPosition);
+    elements.xMarker.setAttribute("x2", xPosition);
+    elements.xMarker.setAttribute("y1", Math.max(chart.top, xTop));
+    elements.xMarker.setAttribute("y2", chart.bottom);
+
+    elements.meanMarker.setAttribute("x1", meanPosition);
+    elements.meanMarker.setAttribute("x2", meanPosition);
+    elements.meanMarker.setAttribute("y1", meanTop);
+    elements.meanMarker.setAttribute("y2", chart.bottom);
+
+    elements.xLabel.setAttribute("x", xPosition);
+    elements.meanLabel.setAttribute("x", meanPosition);
+
+    const xInDomain = x >= domainMin && x <= domainMax;
+    elements.xMarker.style.opacity = xInDomain ? "1" : "0.45";
+    elements.xLabel.textContent =
+      x < domainMin ? "x < μ−4σ" : x > domainMax ? "x > μ+4σ" : "x";
+  }
+
+  function update() {
+    const { x, mean, sigma } = getValues();
+    const z = (x - mean) / sigma;
+    const probability = standardNormalCdf(z) * 100;
+
+    elements.xOutput.value = formatNumber(x);
+    elements.meanOutput.value = formatNumber(mean);
+    elements.sigmaOutput.value = formatNumber(sigma);
+
+    elements.substitutionText.textContent =
+      `z = (${formatNumber(x)} − ${formatNumber(mean)}) / ${formatNumber(sigma)} = ${formatZ(z)}`;
+
+    elements.probabilityText.textContent =
+      `Φ(z) ≈ ${probability.toFixed(1)}%`;
+
+    [elements.xSlider, elements.meanSlider, elements.sigmaSlider].forEach(
+      setRangeProgress
+    );
+
+    renderChart(x, mean, sigma);
+    elements.copyNotice.textContent = "";
+  }
+
+  async function copyResult() {
+    const { x, mean, sigma } = getValues();
+    const z = (x - mean) / sigma;
+    const probability = standardNormalCdf(z) * 100;
+
+    const text = [
+      `x = ${formatNumber(x)}`,
+      `μ = ${formatNumber(mean)}`,
+      `σ = ${formatNumber(sigma)}`,
+      `z = (${formatNumber(x)} - ${formatNumber(mean)}) / ${formatNumber(sigma)} = ${formatZ(z)}`,
+      `Φ(z) ≈ ${probability.toFixed(1)}%`,
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      elements.copyNotice.textContent = "계산 결과를 복사했습니다.";
+    } catch (error) {
+      elements.copyNotice.textContent =
+        "브라우저에서 복사를 허용하지 않았습니다.";
+    }
+  }
+
+  function reset() {
+    elements.xSlider.value = initialValues.x;
+    elements.meanSlider.value = initialValues.mean;
+    elements.sigmaSlider.value = initialValues.sigma;
+    update();
+  }
+
+  [elements.xSlider, elements.meanSlider, elements.sigmaSlider].forEach(
+    (slider) => slider.addEventListener("input", update)
+  );
+
+  elements.resetButton.addEventListener("click", reset);
+  elements.copyButton.addEventListener("click", copyResult);
+
+  update();
+})();
+
+</script>
+</body>
+</html>
